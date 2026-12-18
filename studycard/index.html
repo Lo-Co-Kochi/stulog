@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>STUDY CARD</title>
+<meta name="theme-color" content="#8fb7f2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="STUDY CARD">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root {
+    --bg: #fff8e7;
+    --accent: #8fb7f2;
+    --accent-deep: #5661c9;
+    --mint: #8ce3d0;
+    --coral: #e06666;
+    --text: #4e4a5e;
+    --text-soft: #756d87;
+    --card: #ffffff;
+    --radius: 22px;
+    --shadow: 0 8px 24px rgba(137, 132, 201, .16);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+    display: flex; flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px 6px;
+  }
+  header h1 { font-size: 20px; margin: 0; color: var(--accent-deep); }
+  .tabs { display: flex; gap: 6px; }
+  .tabs button {
+    border: none; background: transparent; color: var(--text-soft);
+    font: inherit; font-size: 15px; padding: 8px 12px; border-radius: 999px;
+  }
+  .tabs button.on { background: var(--accent); color: #fff; font-weight: bold; }
+  main { flex: 1; display: flex; flex-direction: column; padding: 8px 18px 18px; min-height: 0; }
+  .view { display: none; flex: 1; flex-direction: column; min-height: 0; }
+  .view.on { display: flex; }
+
+  /* 出題画面 */
+  .count { display: flex; justify-content: space-between; align-items: center; color: var(--text-soft); font-size: 14px; margin: 4px 2px 10px; }
+  .card {
+    flex: 1; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 24px; text-align: center; cursor: pointer; user-select: none; min-height: 0; overflow: auto;
+  }
+  .word { font-size: clamp(30px, 10vw, 52px); font-weight: bold; line-height: 1.3; word-break: break-word; }
+  .hint { margin-top: 18px; color: var(--text-soft); font-size: 14px; }
+  .memo {
+    display: none; margin-top: 20px; padding-top: 18px; border-top: 2px dashed #e6e0f2;
+    font-size: 17px; line-height: 1.7; text-align: left; word-break: break-word; width: 100%;
+  }
+  #memoText { white-space: pre-wrap; }
+  .card.open .memo { display: block; }
+  .card.open .hint { display: none; }
+  .memo .none { color: var(--text-soft); }
+  .memo textarea {
+    width: 100%; min-height: 120px; font: inherit; font-size: 16px; color: var(--text);
+    border: 2px solid #e6e0f2; border-radius: 12px; padding: 10px; resize: vertical; user-select: text;
+  }
+  .memo .row { margin-top: 8px; }
+  .memo .link { display: block; margin: 10px 0 0 auto; }
+  .empty { color: var(--text-soft); font-size: 16px; line-height: 1.8; }
+  .quiz-btns { display: flex; gap: 10px; margin-top: 14px; }
+  .next, .memo-btn {
+    border: none; border-radius: 999px; background: var(--accent-deep); color: #fff;
+    font: inherit; font-size: 19px; font-weight: bold; padding: 16px;
+  }
+  .next { flex: 2; font-size: 16px; padding: 13px; background: #ece8f5; color: var(--text); }
+  .memo-btn { flex: 1; font-size: 16px; padding: 13px; background: #ece8f5; color: var(--text); }
+  .judge { display: flex; gap: 12px; margin-top: 14px; }
+  .judge button {
+    flex: 1; border: none; border-radius: 999px; font: inherit; font-size: 30px; font-weight: bold;
+    padding: 10px; color: #fff;
+  }
+  .judge .ok { background: var(--accent-deep); }
+  .judge .ng { background: var(--coral); }
+  .judge button:active { transform: scale(.97); }
+  button:disabled { opacity: .4; }
+  .quiz-btns { margin-top: 10px; }
+  .score { margin-top: 14px; color: var(--accent-deep); font-size: 15px; font-weight: bold; }
+  .form label.check { display: flex; align-items: center; gap: 10px; font-size: 16px; color: var(--text); margin: 4px 0 12px; }
+  .form label.check input { width: 22px; height: 22px; }
+  .form input[type=number] { width: 100px; }
+  ul.words li i { font-style: normal; font-size: 13px; color: var(--accent-deep); margin-left: 8px; font-weight: normal; }
+  .memo-btn.on { background: var(--accent); color: #fff; }
+  .next:active, .memo-btn:active { transform: scale(.98); }
+
+  /* 一覧画面 */
+  .form { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px; }
+  .form label { display: block; font-size: 13px; color: var(--text-soft); margin: 6px 0 4px; }
+  .form input, .form textarea {
+    width: 100%; font: inherit; font-size: 16px; color: var(--text);
+    border: 2px solid #e6e0f2; border-radius: 12px; padding: 10px; background: #fff;
+  }
+  .form textarea { min-height: 80px; resize: vertical; }
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  .btn {
+    flex: 1; border: none; border-radius: 12px; font: inherit; font-size: 16px; font-weight: bold;
+    padding: 12px; background: var(--accent-deep); color: #fff;
+  }
+  .btn.sub { background: #ece8f5; color: var(--text); }
+  .btn.del { background: #fde8e8; color: var(--coral); }
+  .list-head { display: flex; justify-content: space-between; align-items: center; margin: 16px 2px 8px; color: var(--text-soft); font-size: 14px; }
+  .link { border: none; background: none; color: var(--accent-deep); font: inherit; font-size: 14px; text-decoration: underline; padding: 4px; }
+  ul.words { list-style: none; margin: 0; padding: 0; overflow: auto; flex: 1; min-height: 120px; }
+  ul.words li {
+    background: var(--card); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px;
+    box-shadow: 0 2px 8px rgba(137, 132, 201, .10); cursor: pointer;
+  }
+  ul.words li b { display: block; font-size: 17px; }
+  ul.words li span { display: block; color: var(--text-soft); font-size: 13px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .note { font-size: 13px; color: var(--text-soft); line-height: 1.6; margin: 4px 0 0; }
+  .toast {
+    position: fixed; left: 50%; bottom: calc(30px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    background: var(--text); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px;
+    opacity: 0; transition: opacity .2s; pointer-events: none;
+  }
+  .toast.on { opacity: .92; }
+</style>
+</head>
+<body>
+<header>
+  <h1>STUDY CARD</h1>
+  <nav class="tabs">
+    <button id="tabQuiz" class="on">出題</button>
+    <button id="tabList">ワード</button>
+    <button id="tabSet">設定</button>
+  </nav>
+</header>
+
+<main>
+  <!-- 出題 -->
+  <section id="viewQuiz" class="view on">
+    <div class="count"><span id="count"></span><button class="link" id="reshuffle">シャッフルし直す</button></div>
+    <div class="card" id="card">
+      <div class="word" id="word"></div>
+      <div class="score" id="score"></div>
+      <div class="hint" id="hint"></div>
+      <div class="memo" id="memo">
+        <div id="memoView">
+          <div id="memoText"></div>
+          <button class="link" id="memoWrite">書く</button>
+        </div>
+        <div id="memoEdit" hidden>
+          <textarea id="memoInput" placeholder="メモ・解説を書く"></textarea>
+          <div class="row">
+            <button class="btn" id="memoSave">保存</button>
+            <button class="btn sub" id="memoCancel">やめる</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="judge">
+      <button class="ng" id="ngBtn" aria-label="できなかった">×</button>
+      <button class="ok" id="okBtn" aria-label="できた">〇</button>
+    </div>
+    <div class="quiz-btns">
+      <button class="memo-btn" id="memoBtn">メモ</button>
+      <button class="next" id="next">次へ（記録しない）</button>
+    </div>
+  </section>
+
+  <!-- 設定 -->
+  <section id="viewSet" class="view">
+    <div class="form">
+      <label class="check"><input type="checkbox" id="setExclude"> できた問題をシャッフルに入れない</label>
+      <label for="setNeed">〇が何回になったら外すか</label>
+      <input id="setNeed" type="number" min="1" max="99" inputmode="numeric">
+      <p class="note">ONにすると、〇の回数がここで決めた回数に届いたワードは出なくなります。OFFに戻すとまた出ます。設定を変えると、シャッフルし直します。</p>
+    </div>
+  </section>
+
+  <!-- ワード一覧・追加 -->
+  <section id="viewList" class="view">
+    <div class="form">
+      <label for="inWord">ワード</label>
+      <input id="inWord" type="text" autocomplete="off">
+      <label for="inMemo">メモ・解説（なくてもOK）</label>
+      <textarea id="inMemo"></textarea>
+      <div class="row">
+        <button class="btn" id="save">追加する</button>
+        <button class="btn sub" id="cancel" hidden>やめる</button>
+        <button class="btn del" id="remove" hidden>削除</button>
+      </div>
+    </div>
+
+    <div class="list-head">
+      <span id="total"></span>
+      <button class="link" id="openBulk">まとめて追加</button>
+    </div>
+
+    <div class="form" id="bulkBox" hidden>
+      <label for="inBulk">1行に1つ。メモを付けるときは「｜」か「:」で区切る</label>
+      <textarea id="inBulk" placeholder="ワード｜メモ"></textarea>
+      <p class="note">メモの中で改行したいときは \n と書く</p>
+      <div class="row">
+        <button class="btn" id="bulkSave">まとめて追加</button>
+        <button class="btn sub" id="bulkClose">閉じる</button>
+      </div>
+    </div>
+
+    <ul class="words" id="list"></ul>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const KEY = 'chiriword-v1';
+  const $ = id => document.getElementById(id);
+
+  // ---- 保存データ ----
+  // { words: [{id, word, memo}], deck: [残りのid], current: id|null }
+  let data;
+  try { data = JSON.parse(localStorage.getItem(KEY)); } catch (e) { data = null; }
+  const save = () => localStorage.setItem(KEY, JSON.stringify(data));
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+  // 初めて開いたときに入っているワード（メモは空。あとから一覧で追記）
+  const SEED = ['経済の主体p.290','生産','生産要素','消費','財とサービス','経済財と自由財','効用','トレードオフ','機会費用','経済循環','可処分所得','消費支出','非消費支出','エンゲル係数','平均消費性向','限界消費性向','NISA','公企業・私企業・公私合同企業','合名会社','合資会社','株式会社','有限会社','合同会社','会社法(3)','株式会社の特徴(3)','OECD','株式安定工作','純粋持株会社','金融持株会社','コーポレート＝ガバナンス','ステークホルダー','コンプライアンス','ディスクロージャー','アカウンタビリティ','CSR','GATT11条国','IMF8条国','DAC','ESG','アダム・スミスp.304','価格メカニズム(2)','見えざる手','国富論','需要曲線','供給曲線','超過供給','超過需要','資源の最適配分','完全競争市場(4)','有効需要','需要の価格弾力性','消費者余剰','生産者余剰','社会的余剰','需要曲線が変化する要因(3)','供給曲線か変化する要因','合理化カルテル','独占','寡占','複占','独占禁止法','公正取引委員会','プライス＝リーダー','カルテル','管理価格','価格の下方硬直性','市場の飽和状態','市場の失敗(5)','非排除性','非競合性','フリーライダー','外部性','外部不経済','外部経済','外部不経済の内部化(3)','逆選択','グレシャムの法則','自然独占','規模の経済','費用逓減産業','再販売価格維持制度','シンジケート','トラスト(2)','コングロマリット','M&A','重農主義','古典派経済学歴史学派','マルクス経済学','ケネー(3)','アダム＝スミス(6)','マルサス(4)','リカード(1)','リスト(3)','マルクス(4)','ケインズ(4)','シュンペーター(3)','フリードマン(2)','経済表','道徳情操(感情)論','人口論','経済学及び課税の原理','経済学の国民的体系','資本論','雇用・利子・および貨幣の一般理論'];
+  if (!data || !Array.isArray(data.words)) {
+    data = { words: SEED.map(word => ({ id: newId(), word, memo: '' })), deck: [], current: null };
+    save();
+  }
+  // 設定（できた問題を外すか・〇何回で外すか）
+  data.settings = Object.assign({ exclude: false, need: 3 }, data.settings || {});
+  const find = id => data.words.find(w => w.id === id);
+  const isActive = w => !data.settings.exclude || (w.ok || 0) < data.settings.need;
+  const activeWords = () => data.words.filter(isActive);
+
+  function toast(msg) {
+    const t = $('toast');
+    t.textContent = msg; t.classList.add('on');
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => t.classList.remove('on'), 1600);
+  }
+
+  // ---- 出題（一巡するまで同じワードは出さない） ----
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  function nextWord() {
+    data.deck = data.deck.filter(id => find(id) && isActive(find(id)));
+    if (!data.deck.length) {
+      data.deck = shuffle(activeWords().map(w => w.id));
+      // 一巡直後に同じワードが続かないようにする
+      if (data.deck.length > 1 && data.deck[0] === data.current) data.deck.push(data.deck.shift());
+    }
+    data.current = data.deck.shift() || null;
+    save();
+    renderQuiz();
+  }
+  function renderQuiz() {
+    const card = $('card');
+    card.classList.remove('open');
+    const w = find(data.current);
+    if (!data.words.length) {
+      $('word').innerHTML = '<div class="empty">ワードがまだありません。<br>右上の「ワード」から追加してください。</div>';
+      setQuizButtons(false); $('count').textContent = '';
+      return;
+    }
+    const active = activeWords().length;
+    if (!active) {
+      $('word').innerHTML = `<div class="empty">全部のワードが〇${data.settings.need}回に届きました！<br>「設定」で回数を増やすか、<br>外す設定をOFFにしてください。</div>`;
+      setQuizButtons(false); $('count').textContent = `出題 0 ／ 全 ${data.words.length}`;
+      return;
+    }
+    if (!w || !isActive(w)) { nextWord(); return; }
+    setQuizButtons(true);
+    $('word').textContent = w.word;
+    const ok = w.ok || 0, total = ok + (w.ng || 0);
+    $('score').textContent = total ? `${total}回中 ${ok}回できた` : 'まだ記録なし';
+    $('hint').textContent = w.memo ? 'メモあり' : 'メモなし';
+    renderMemo(w);
+    $('count').textContent = data.settings.exclude
+      ? `この周の残り ${data.deck.length} ／ 出題 ${active}（全 ${data.words.length}）`
+      : `この周の残り ${data.deck.length} ／ 全 ${data.words.length}`;
+  }
+  function setQuizButtons(on) {
+    ['next', 'memoBtn', 'okBtn', 'ngBtn'].forEach(id => { $(id).disabled = !on; });
+    $('score').hidden = !on; $('hint').hidden = !on;
+  }
+
+  // ---- 〇×の記録 ----
+  function judge(isOk) {
+    const w = find(data.current); if (!w) return;
+    if (isOk) w.ok = (w.ok || 0) + 1; else w.ng = (w.ng || 0) + 1;
+    save();
+    if (isOk && data.settings.exclude && w.ok === data.settings.need) {
+      toast(`〇${data.settings.need}回！ 出題から外しました`);
+    }
+    nextWord();
+  }
+  $('okBtn').addEventListener('click', () => judge(true));
+  $('ngBtn').addEventListener('click', () => judge(false));
+
+  // ---- 出題画面のメモ（ボタンかカードのタップで開く・その場で書ける） ----
+  function renderMemo(w) {
+    $('memoBtn').classList.toggle('on', $('card').classList.contains('open'));
+    $('memoView').hidden = false; $('memoEdit').hidden = true;
+    if (w.memo) {
+      $('memoText').className = ''; $('memoText').textContent = w.memo;
+      $('memoWrite').textContent = '直す';
+    } else {
+      $('memoText').className = 'none'; $('memoText').textContent = 'メモはまだありません';
+      $('memoWrite').textContent = '書く';
+    }
+  }
+  function toggleMemo() {
+    const w = find(data.current); if (!w) return;
+    $('card').classList.toggle('open');
+    renderMemo(w);
+    if ($('card').classList.contains('open') && !w.memo) startMemoEdit();
+  }
+  function startMemoEdit() {
+    const w = find(data.current); if (!w) return;
+    $('memoInput').value = w.memo || '';
+    $('memoView').hidden = true; $('memoEdit').hidden = false;
+    $('memoInput').focus();
+  }
+  $('memoBtn').addEventListener('click', toggleMemo);
+  $('card').addEventListener('click', toggleMemo);
+  $('memo').addEventListener('click', e => e.stopPropagation()); // メモ欄の中のタップでは閉じない
+  $('memoWrite').addEventListener('click', startMemoEdit);
+  $('memoCancel').addEventListener('click', () => renderMemo(find(data.current)));
+  $('memoSave').addEventListener('click', () => {
+    const w = find(data.current); if (!w) return;
+    w.memo = $('memoInput').value.trim();
+    save();
+    $('hint').textContent = w.memo ? 'メモあり' : 'メモなし';
+    renderMemo(w);
+    toast('メモを保存しました');
+  });
+  $('next').addEventListener('click', nextWord);
+  $('reshuffle').addEventListener('click', () => {
+    if (!data.words.length) return;
+    if (!confirm('今の周をやめて、最初からシャッフルし直しますか？')) return;
+    data.deck = [];
+    nextWord();
+    toast('シャッフルし直しました');
+  });
+
+  // ---- ワード一覧・追加・修正 ----
+  let editing = null;
+  function renderList() {
+    const ul = $('list');
+    ul.innerHTML = '';
+    data.words.slice().reverse().forEach(w => {
+      const li = document.createElement('li');
+      const b = document.createElement('b'); b.textContent = w.word;
+      const total = (w.ok || 0) + (w.ng || 0);
+      if (total) {
+        const i = document.createElement('i');
+        i.textContent = `${total}回中 ${w.ok || 0}回できた` + (isActive(w) ? '' : '（外し中）');
+        b.appendChild(i);
+      }
+      const s = document.createElement('span'); s.textContent = w.memo || '（メモなし）';
+      li.append(b, s);
+      li.addEventListener('click', () => startEdit(w.id));
+      ul.appendChild(li);
+    });
+    $('total').textContent = `全 ${data.words.length} 語`;
+  }
+  function resetForm() {
+    editing = null;
+    $('inWord').value = ''; $('inMemo').value = '';
+    $('save').textContent = '追加する';
+    $('cancel').hidden = true; $('remove').hidden = true;
+  }
+  function startEdit(id) {
+    const w = find(id); if (!w) return;
+    editing = id;
+    $('inWord').value = w.word; $('inMemo').value = w.memo || '';
+    $('save').textContent = '修正する';
+    $('cancel').hidden = false; $('remove').hidden = false;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    $('inWord').focus();
+  }
+  $('save').addEventListener('click', () => {
+    const word = $('inWord').value.trim();
+    const memo = $('inMemo').value.trim();
+    if (!word) { toast('ワードを入れてください'); return; }
+    if (editing) {
+      const w = find(editing); w.word = word; w.memo = memo;
+      toast('修正しました');
+    } else {
+      if (data.words.some(w => w.word === word)) { toast('同じワードがもうあります'); return; }
+      const id = newId();
+      data.words.push({ id, word, memo });
+      data.deck.splice(Math.floor(Math.random() * (data.deck.length + 1)), 0, id);
+      toast('追加しました');
+    }
+    save(); resetForm(); renderList();
+  });
+  $('cancel').addEventListener('click', resetForm);
+  $('remove').addEventListener('click', () => {
+    const w = find(editing); if (!w) return;
+    if (!confirm(`「${w.word}」を削除しますか？`)) return;
+    data.words = data.words.filter(x => x.id !== editing);
+    data.deck = data.deck.filter(id => id !== editing);
+    if (data.current === editing) data.current = null;
+    save(); resetForm(); renderList(); toast('削除しました');
+  });
+
+  // ---- まとめて追加 ----
+  $('openBulk').addEventListener('click', () => { $('bulkBox').hidden = false; $('inBulk').focus(); });
+  $('bulkClose').addEventListener('click', () => { $('bulkBox').hidden = true; });
+  $('bulkSave').addEventListener('click', () => {
+    let added = 0, skipped = 0;
+    $('inBulk').value.split(/\r?\n/).forEach(line => {
+      line = line.trim(); if (!line) return;
+      const m = line.match(/^(.*?)\s*[｜|:：\t]\s*(.*)$/);
+      const word = (m ? m[1] : line).trim();
+      const memo = (m ? m[2] : '').replace(/\\n/g, '\n').trim();
+      if (!word) return;
+      if (data.words.some(w => w.word === word)) { skipped++; return; }
+      const id = newId();
+      data.words.push({ id, word, memo });
+      data.deck.splice(Math.floor(Math.random() * (data.deck.length + 1)), 0, id);
+      added++;
+    });
+    save(); renderList();
+    $('inBulk').value = '';
+    toast(`${added}語 追加` + (skipped ? `（重複 ${skipped}語は飛ばしました）` : ''));
+  });
+
+  // ---- 画面切り替え ----
+  function show(name) {
+    $('tabQuiz').classList.toggle('on', name === 'quiz');
+    $('tabList').classList.toggle('on', name === 'list');
+    $('tabSet').classList.toggle('on', name === 'set');
+    $('viewQuiz').classList.toggle('on', name === 'quiz');
+    $('viewList').classList.toggle('on', name === 'list');
+    $('viewSet').classList.toggle('on', name === 'set');
+    if (name === 'quiz') renderQuiz();
+    else if (name === 'list') { resetForm(); renderList(); }
+    else renderSettings();
+  }
+  $('tabQuiz').addEventListener('click', () => show('quiz'));
+  $('tabList').addEventListener('click', () => show('list'));
+  $('tabSet').addEventListener('click', () => show('set'));
+
+  // ---- 設定 ----
+  function renderSettings() {
+    $('setExclude').checked = data.settings.exclude;
+    $('setNeed').value = data.settings.need;
+    $('setNeed').disabled = !data.settings.exclude;
+  }
+  function changeSettings() {
+    data.settings.exclude = $('setExclude').checked;
+    const n = parseInt($('setNeed').value, 10);
+    if (n >= 1 && n <= 99) data.settings.need = n;
+    data.deck = []; data.current = null; // 設定を変えたらシャッフルし直す
+    save(); renderSettings();
+    toast('設定を保存しました');
+  }
+  $('setExclude').addEventListener('change', changeSettings);
+  $('setNeed').addEventListener('change', changeSettings);
+
+  renderQuiz();
+
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
