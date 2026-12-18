@@ -1,6 +1,6 @@
 // STUDY CARD Service Worker — オフラインでも起動できるようにする
 // 更新を届けるときは CACHE の番号を上げる
-const CACHE = 'chiriword-v1';
+const CACHE = 'studycard-v2';
 const ASSETS = [
   './',
   './index.html',

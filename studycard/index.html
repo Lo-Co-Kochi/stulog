@@ -93,6 +93,11 @@
   .form label.check { display: flex; align-items: center; gap: 10px; font-size: 16px; color: var(--text); margin: 4px 0 12px; }
   .form label.check input { width: 22px; height: 22px; }
   .form input[type=number] { width: 100px; }
+  .sec-title { font-size: 16px; font-weight: bold; margin: 2px 0 4px; }
+  .guide { font-size: 14px; line-height: 1.7; margin: 6px 0; }
+  ul.guide { padding-left: 1.2em; }
+  #viewSet { overflow: auto; }
+  #viewSet > .form { flex-shrink: 0; }
   ul.words li i { font-style: normal; font-size: 13px; color: var(--accent-deep); margin-left: 8px; font-weight: normal; }
   .memo-btn.on { background: var(--accent); color: #fff; }
   .next:active, .memo-btn:active { transform: scale(.98); }
@@ -180,6 +185,26 @@
       <input id="setNeed" type="number" min="1" max="99" inputmode="numeric">
       <p class="note">ONにすると、〇の回数がここで決めた回数に届いたワードは出なくなります。OFFに戻すとまた出ます。設定を変えると、シャッフルし直します。</p>
     </div>
+
+    <div class="form" style="margin-top:14px">
+      <div class="sec-title">バックアップ</div>
+      <div class="row">
+        <button class="btn" id="exportBtn">書き出す</button>
+        <button class="btn sub" id="importBtn">読み込む</button>
+      </div>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+      <p class="note">「書き出す」で、ワード・メモ・〇×の回数・設定を1つのファイルにします。iPhoneでは「"ファイル"に保存」を選ぶとiCloud Driveなどに残せます。<br>「読み込む」でそのファイルを選ぶと、今のデータと置きかわります。</p>
+    </div>
+
+    <div class="form" style="margin-top:14px">
+      <div class="sec-title">📱 ホーム画面にアプリとして追加</div>
+      <p class="guide">アプリストアからのインストールは不要。ブラウザから直接ホーム画面に追加できます。</p>
+      <ul class="guide">
+        <li><b>iPhone (Safari)</b> — 画面下の共有ボタン(□に↑)→「<b>ホーム画面に追加</b>」</li>
+        <li><b>Android (Chrome)</b> — 右上のメニュー(⋮)→「<b>アプリをインストール</b>」または「ホーム画面に追加」</li>
+      </ul>
+      <p class="note">追加すると、カードのアイコンから全画面アプリとして起動できて、電波がない場所でも使えます。</p>
+    </div>
   </section>
 
   <!-- ワード一覧・追加 -->
@@ -229,10 +254,8 @@
   const save = () => localStorage.setItem(KEY, JSON.stringify(data));
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
-  // 初めて開いたときに入っているワード（メモは空。あとから一覧で追記）
-  const SEED = ['経済の主体p.290','生産','生産要素','消費','財とサービス','経済財と自由財','効用','トレードオフ','機会費用','経済循環','可処分所得','消費支出','非消費支出','エンゲル係数','平均消費性向','限界消費性向','NISA','公企業・私企業・公私合同企業','合名会社','合資会社','株式会社','有限会社','合同会社','会社法(3)','株式会社の特徴(3)','OECD','株式安定工作','純粋持株会社','金融持株会社','コーポレート＝ガバナンス','ステークホルダー','コンプライアンス','ディスクロージャー','アカウンタビリティ','CSR','GATT11条国','IMF8条国','DAC','ESG','アダム・スミスp.304','価格メカニズム(2)','見えざる手','国富論','需要曲線','供給曲線','超過供給','超過需要','資源の最適配分','完全競争市場(4)','有効需要','需要の価格弾力性','消費者余剰','生産者余剰','社会的余剰','需要曲線が変化する要因(3)','供給曲線か変化する要因','合理化カルテル','独占','寡占','複占','独占禁止法','公正取引委員会','プライス＝リーダー','カルテル','管理価格','価格の下方硬直性','市場の飽和状態','市場の失敗(5)','非排除性','非競合性','フリーライダー','外部性','外部不経済','外部経済','外部不経済の内部化(3)','逆選択','グレシャムの法則','自然独占','規模の経済','費用逓減産業','再販売価格維持制度','シンジケート','トラスト(2)','コングロマリット','M&A','重農主義','古典派経済学歴史学派','マルクス経済学','ケネー(3)','アダム＝スミス(6)','マルサス(4)','リカード(1)','リスト(3)','マルクス(4)','ケインズ(4)','シュンペーター(3)','フリードマン(2)','経済表','道徳情操(感情)論','人口論','経済学及び課税の原理','経済学の国民的体系','資本論','雇用・利子・および貨幣の一般理論'];
   if (!data || !Array.isArray(data.words)) {
-    data = { words: SEED.map(word => ({ id: newId(), word, memo: '' })), deck: [], current: null };
+    data = { words: [], deck: [], current: null };
     save();
   }
   // 設定（できた問題を外すか・〇何回で外すか）
@@ -473,6 +496,51 @@
   }
   $('setExclude').addEventListener('change', changeSettings);
   $('setNeed').addEventListener('change', changeSettings);
+
+  // ---- バックアップ（書き出し・読み込み） ----
+  $('exportBtn').addEventListener('click', async () => {
+    const d = new Date();
+    const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+    const name = `studycard-backup-${ymd}.json`;
+    const json = JSON.stringify({
+      app: 'studycard', version: 1, exportedAt: d.toISOString(),
+      words: data.words, settings: data.settings
+    }, null, 2);
+    const file = new File([json], name, { type: 'application/json' });
+    // iPhone などは共有シートから「ファイルに保存」できる
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return; }
+      catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast('書き出しました');
+  });
+  $('importBtn').addEventListener('click', () => { $('importFile').value = ''; $('importFile').click(); });
+  $('importFile').addEventListener('change', async () => {
+    const f = $('importFile').files[0]; if (!f) return;
+    let src;
+    try { src = JSON.parse(await f.text()); } catch (e) { src = null; }
+    if (!src || src.app !== 'studycard' || !Array.isArray(src.words)) {
+      toast('STUDY CARD のバックアップではないようです'); return;
+    }
+    const words = src.words
+      .filter(w => w && typeof w.word === 'string' && w.word.trim())
+      .map(w => ({
+        id: typeof w.id === 'string' ? w.id : newId(),
+        word: w.word.trim(), memo: typeof w.memo === 'string' ? w.memo : '',
+        ok: Number(w.ok) || 0, ng: Number(w.ng) || 0
+      }));
+    if (!confirm(`${words.length}語のデータを読み込みます。\n今入っている ${data.words.length}語 と置きかわります。よろしいですか？`)) return;
+    data = {
+      words, deck: [], current: null,
+      settings: Object.assign({ exclude: false, need: 3 }, src.settings || {})
+    };
+    save(); renderSettings();
+    toast(`${words.length}語 読み込みました`);
+  });
 
   renderQuiz();
 
